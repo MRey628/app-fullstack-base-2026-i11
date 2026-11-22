@@ -5,6 +5,9 @@
     document.getElementById("textarea_1").innerHTML = new_value;
 }*/
 
+declare const modal_instance: any
+
+
 function Sumar(a:number,b:number):number{
     return a + b;
 }
@@ -147,10 +150,15 @@ class ListenerClickAgregar implements EventListenerObject {
 window.addEventListener("load", () => {
 let boton_agregar = document.getElementById("boton_agregar");
 let botonEnviar = document.getElementById("boton_enviar");
+
+var elems = document.querySelectorAll('.modal');
+var instances = modal_instance.Modal.init(elems, null);
+
     if (boton_agregar) {
         boton_agregar.addEventListener("click", new ListenerClickAgregar());
     }
     if (botonEnviar) {
         botonEnviar.addEventListener("click", new ListenerClickEnviar());
     }
+
 });

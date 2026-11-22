@@ -26,27 +26,32 @@
                 <br/>
                 <h3>Lista de dispositivos</h3>
                 <br/>
+
+                        <div class="col s6 m12 l8 xl12">
+                            <div id="modal_agregar_dispositivo" class="modal">
+                                <div class="modal-content">
+                                    <h4>Agregar dispositivo</h4>
+                                    <p><input type="text" placeholder="Nombre del dispositivo"/></p>
+                                    <p><input type="text" placeholder="Ubicación del dispositivo"/></p>
+                                    <p><input type="text" placeholder="Estado del dispositivo"/></p>
+                                    <button class="btn waves-effect waves-light button-view" id="boton_modal_agregar_dispositivo" name="boton_modal_agregar_dispositivo">Agregar</button>
+                                    <button class="btn waves-effect waves-light button-view" id="boton_modal_cancelar" name="boton_modal_cancelar">Cancelar</button>
+                                </div>
+                                <div class="modal-footer">
+                                    <a href="#!" class="modal-close waves-effect waves-green btn-flat">Agree</a>
+                                </div>
+                            </div>
+                        </div>
+
                 <div class="row">
                     <div class="input-field col s12 m12 l12 xl12">
                         <textarea id="textarea_1" class="materialize-textarea" style="height: 80px;" readonly></textarea>
                     </div>
                     <div class="col s4 m4 l4 xl4">
-                        <button class="btn waves-effect waves-light button-view" id="boton_agregar" name="hello_button">Agregar</button>
+                        <button data-target="modal_agregar_dispositivo" class="btn waves-effect waves-light button-view modal-trigger" id="boton_agregar" name="hello_button">Agregar</button>
                         <a class="btn waves-effect waves-light button-view" id="boton_enviar" name="hello_button">Enviar</a>
                     </div>
-                        <div class="col s6 m12 l8 xl12">
-                        <modal id="modal_agregar_dispositivo" class="modal">
-                            <div class="modal-content">
-                                <h4>Agregar dispositivo</h4>
-                                <p><input type="text" placeholder="Nombre del dispositivo"/></p>
-                                <p><input type="text" placeholder="Ubicación del dispositivo"/></p>
-                                <p><input type="text" placeholder="Estado del dispositivo"/></p>
-                                <button class="btn waves-effect waves-light button-view" id="boton_modal_agregar_dispositivo" name="boton_modal_agregar_dispositivo">Agregar</button>
-                                <button class="btn waves-effect waves-light button-view" id="boton_modal_cancelar" name="boton_modal_cancelar">Cancelar</button>
-                            </div>
-                            <div class="modal-footer">
-                                <a href="#!" class="modal-close waves-effect waves-green btn-flat">Agree</a>
-                            </div>
+
                     </div>
                 </div>
                 <div class="row">
