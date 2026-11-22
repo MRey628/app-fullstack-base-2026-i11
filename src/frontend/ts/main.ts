@@ -130,8 +130,14 @@ class ListenerClickAgregar implements EventListenerObject {
                                 <p>` + device.description + `</p>
                                 </div>
                                 <div class="card-action">
-                                <a class="waves-effect waves-light btn">Encender</a>
-                                <a class="waves-effect waves-light btn">Apagar</a>
+                                <div class="switch">
+                                    <label>
+                                    Off
+                                    <input type="checkbox">
+                                    <span class="lever"></span>
+                                    On
+                                    </label>
+                                </div>
                                 </div>
                             </div>`;
     }
@@ -141,6 +147,7 @@ class ListenerClickAgregar implements EventListenerObject {
             var nombre_disp = (document.getElementById("modal_nombre_disp") as HTMLInputElement).value;
             var ubicacion_disp = (document.getElementById("modal_ubicacion_disp") as HTMLInputElement).value;
             var estado_disp = (document.getElementById("modal_estado_disp") as HTMLInputElement).value;
+            var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
 
             let newDevice: Device = {
                 id: this.devices.length + 1,
@@ -153,6 +160,7 @@ class ListenerClickAgregar implements EventListenerObject {
             this.devices.push(newDevice);
             this.CrearTarjetaDevice(newDevice);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
+            modal_instance.close();
         }
 
         if (event.type === "click" && event.target === document.getElementById("boton_modal_cancelar")) {
@@ -165,18 +173,33 @@ class ListenerClickAgregar implements EventListenerObject {
 
 declare const M: any
 
+class ListenerClickCancelarModal {
+    handleEvent(event: Event): void {
+        if (event.type === "click" && event.target === document.getElementById("boton_modal_cancelar")) {
+            console.log("Cancelar agregado de dispositivo capturado correctamente");
+            var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
+            modal_instance.close(); // Cierra el modal al hacer clic en cancelar
+        }
+    }
+}
+
 window.addEventListener("load", () => {
-let boton_agregar = document.getElementById("boton_agregar");
-let botonEnviar = document.getElementById("boton_enviar");
-
-var elems = document.getElementById("modal_agregar_dispositivo");
-var modal_instance = M.Modal.init(elems, null);
-
+    let boton_agregar = document.getElementById("boton_agregar");
+    let botonEnviar = document.getElementById("boton_enviar");
+    var elems = document.getElementById("modal_agregar_dispositivo");
+    var boton_modal_agregar_dispositivo = document.getElementById("boton_modal_agregar_dispositivo");
+    var boton_modal_cancelar = document.getElementById("boton_modal_cancelar");
+    var modal_instance = M.Modal.init(elems, null);
     if (boton_agregar) {
         boton_agregar.addEventListener("click", new ListenerClickAgregar());
     }
     if (botonEnviar) {
         botonEnviar.addEventListener("click", new ListenerClickEnviar());
     }
-
+    if (boton_modal_agregar_dispositivo) {
+        boton_modal_agregar_dispositivo.addEventListener("click", new ListenerClickAgregar());
+    }
+    if(boton_modal_cancelar) {
+        boton_modal_cancelar.addEventListener("click", new ListenerClickCancelarModal());
+    }
 });
