@@ -124,7 +124,7 @@ class ListenerClickAgregar implements EventListenerObject {
 
     private CrearTarjetaDevice(device: Device): void {
         let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
-        dev_coleccion.innerHTML += `<div class="card blue-grey darken-1">
+        dev_coleccion.insertAdjacentHTML("beforeend", `<div class="card blue-grey darken-1">
                                 <div class="card-content white-text">
                                 <span class="Device 1">` + device.name + `</span>
                                 <p>` + device.description + `</p>
@@ -139,7 +139,7 @@ class ListenerClickAgregar implements EventListenerObject {
                                     </label>
                                 </div>
                                 </div>
-                            </div>`;
+                            </div>`);
     }
 
     handleEvent(event: Event): void {
