@@ -5,8 +5,6 @@
     document.getElementById("textarea_1").innerHTML = new_value;
 }*/
 
-declare const modal_instance: any
-
 
 function Sumar(a:number,b:number):number{
     return a + b;
@@ -139,20 +137,40 @@ class ListenerClickAgregar implements EventListenerObject {
     }
 
     handleEvent(event: Event): void {
-        if (event.type === "click" && event.target === document.getElementById("boton_agregar")) {
-            this.CrearTarjetaDevice({ id: 1, name: "Dispositivo 1", description: "Descripción del dispositivo 1", state: true, type: 1 });
+        if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
+            var nombre_disp = (document.getElementById("modal_nombre_disp") as HTMLInputElement).value;
+            var ubicacion_disp = (document.getElementById("modal_ubicacion_disp") as HTMLInputElement).value;
+            var estado_disp = (document.getElementById("modal_estado_disp") as HTMLInputElement).value;
+
+            let newDevice: Device = {
+                id: this.devices.length + 1,
+                name: nombre_disp,
+                description: ubicacion_disp,
+                state: estado_disp.toLowerCase() === "encendido" ? true : false,
+                type: 1 // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
+            };
+
+            this.devices.push(newDevice);
+            this.CrearTarjetaDevice(newDevice);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
+        }
+
+        if (event.type === "click" && event.target === document.getElementById("boton_modal_cancelar")) {
+            console.log("Cancelar agregado de dispositivo capturado correctamente");
+            var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
+            modal_instance.close(); // Cierra el modal al hacer clic en cancelar
         }
     }
 }
 
+declare const M: any
 
 window.addEventListener("load", () => {
 let boton_agregar = document.getElementById("boton_agregar");
 let botonEnviar = document.getElementById("boton_enviar");
 
-var elems = document.querySelectorAll('.modal');
-var instances = modal_instance.Modal.init(elems, null);
+var elems = document.getElementById("modal_agregar_dispositivo");
+var modal_instance = M.Modal.init(elems, null);
 
     if (boton_agregar) {
         boton_agregar.addEventListener("click", new ListenerClickAgregar());
