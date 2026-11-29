@@ -65,15 +65,15 @@ function CambiarEstadoDevice(deviceId: number, newState: boolean): void {
     consulta.onreadystatechange = () => {
         if (consulta.readyState == 4) {
             if (consulta.status == 200) {
-                consulta.open("POST", `http://localhost:8000/devices/${deviceId}/state`, true);
-                consulta.setRequestHeader("Content-Type", "application/json");
-                consulta.send(JSON.stringify({ state: newState }));
                 console.log(`Device ID ${deviceId} su estado cambió a ${newState}`);
             } else {
                 alert("Error" + consulta.status);
             }
         }
     }
+    /*consulta.open("POST", `http://localhost:8000/devices/${deviceId}/state`, true);
+    consulta.setRequestHeader("Content-Type", "application/json");
+    consulta.send(JSON.stringify({ state: newState }));*/
 }
 
 function CrearTarjetaDevice(device: Device): void {
@@ -113,7 +113,13 @@ class ListenerClickEnviar implements EventListenerObject {
     private email: string = "";
     private password: string = "";
     private texto_rx: string = "";
-    private devices: Device[] = [];
+    
+    private devices: Device[];          // 1 y 2: declara la propiedad privada
+
+    constructor(devices: Device[]) {
+        this.devices = devices;          // 3: guarda el parámetro en la propiedad
+    }
+
 
     
     handleEvent(event: Event): void {
@@ -148,12 +154,20 @@ class ListenerClickEnviar implements EventListenerObject {
                     let div: HTMLElement = document.getElementById("textarea_1") as HTMLElement;
                     //div.innerHTML = this.texto_rx;
 
-                    this.devices = JSON.parse(consulta.responseText);
+                    let dev_recibidos: Device[] = JSON.parse(consulta.responseText);
 
-                    for(let a of this.devices){
-                        div.innerHTML += "ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type + "\n";
-                        console.log("ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type);
-                        CrearTarjetaDevice(a);
+                    console.log("Devices recibidos correctamente");
+
+                    for(let a of dev_recibidos){
+                        if(!this.devices.some(d => d.name === a.name)) {
+                            div.innerHTML += "ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type + "\n";
+                            console.log("ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type);
+                            CrearTarjetaDevice(a);
+                            this.devices.push(a);
+                        }
+                        else{
+                            console.log("El dispositivo " + a.name + " ya existe en la lista de dispositivos.");
+                        }
                     }
 
                 } else {
@@ -171,7 +185,11 @@ class ListenerClickEnviar implements EventListenerObject {
 
 class ListenerClickAgregar implements EventListenerObject {
 
-    private devices: Device[] = [];
+    private devices: Device[];          // 1 y 2: declara la propiedad privada
+
+    constructor(devices: Device[]) {
+        this.devices = devices;          // 3: guarda el parámetro en la propiedad
+    }
 
     handleEvent(event: Event): void {
         if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
@@ -234,13 +252,15 @@ window.addEventListener("load", () => {
     var modal_instance = M.Modal.init(elems, null);
     let dev_collection = document.getElementById("dev_collection") as HTMLElement;
 
-    let listenerAgregar = new ListenerClickAgregar();
+    let Devices: Device[] = []; // Inicializa el array de dispositivos vacío
+
+    let listenerAgregar = new ListenerClickAgregar(Devices);
 
     if (boton_agregar) {
         boton_agregar.addEventListener("click", listenerAgregar);
     }
     if (botonEnviar) {
-        botonEnviar.addEventListener("click", new ListenerClickEnviar());
+        botonEnviar.addEventListener("click", new ListenerClickEnviar(Devices));
     }
     if (boton_modal_agregar_dispositivo) {
         boton_modal_agregar_dispositivo.addEventListener("click", listenerAgregar);
