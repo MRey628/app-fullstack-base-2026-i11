@@ -60,6 +60,41 @@ let empleado:Empleado = new Empleado("Matias", 30, 12345, 500000);
 let cliente:Cliente = new Cliente("Juan", 25, 54321, 1000);
 let proveedor:Proveedor = new Proveedor("Pedro", 40, 67890, "Producto A");
 
+function CambiarEstadoDevice(deviceId: number, newState: boolean): void {
+    let consulta: XMLHttpRequest = new XMLHttpRequest();
+    consulta.onreadystatechange = () => {
+        if (consulta.readyState == 4) {
+            if (consulta.status == 200) {
+                consulta.open("POST", `http://localhost:8000/devices/${deviceId}/state`, true);
+                consulta.setRequestHeader("Content-Type", "application/json");
+                consulta.send(JSON.stringify({ state: newState }));
+                console.log(`Device ID ${deviceId} su estado cambió a ${newState}`);
+            } else {
+                alert("Error" + consulta.status);
+            }
+        }
+    }
+}
+
+function CrearTarjetaDevice(device: Device): void {
+    let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
+    dev_coleccion.insertAdjacentHTML("beforeend", `<div class="card blue-grey darken-1">
+                            <div class="card-content white-text">
+                            <span class="Device 1">` + device.name + `</span>
+                            <p>` + device.description + `</p>
+                            </div>
+                            <div class="card-action">
+                            <div class="switch">
+                                <label>
+                                Off
+                                <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
+                                <span class="lever"></span>
+                                On
+                                </label>
+                            </div>
+                            </div>
+                        </div>`);
+}
 
 
 class ListenerClickPresentar implements EventListenerObject {
@@ -82,9 +117,22 @@ class ListenerClickEnviar implements EventListenerObject {
 
     
     handleEvent(event: Event): void {
+        let elemento : HTMLInputElement = <HTMLInputElement>event.target;
         if (event.type === "click" && event.target === document.getElementById("boton_enviar")) {
             this.buscarDevices(event);
             console.log("Evento capturado correctamente");
+        }
+        else
+        {
+            if(elemento && elemento.tagName === "INPUT" && elemento.type === "checkbox") {
+                const deviceId = parseInt(elemento.getAttribute("data-id") || "0");
+                const device = this.devices.find(d => d.id === deviceId);
+                if (device) {
+                    device.state = elemento.checked;
+                    console.log(`Device ID ${device.id} su estado cambió a ${device.state}`);
+                }
+                this.buscarDevices(event);
+            }
         }
     }
     private buscarDevices(event: Event): void {
@@ -104,6 +152,8 @@ class ListenerClickEnviar implements EventListenerObject {
 
                     for(let a of this.devices){
                         div.innerHTML += "ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type + "\n";
+                        console.log("ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type);
+                        CrearTarjetaDevice(a);
                     }
 
                 } else {
@@ -116,31 +166,12 @@ class ListenerClickEnviar implements EventListenerObject {
         consulta.send();
         console.log("Consulta enviada correctamente");
     }
+
 }
 
 class ListenerClickAgregar implements EventListenerObject {
 
     private devices: Device[] = [];
-
-    private CrearTarjetaDevice(device: Device): void {
-        let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
-        dev_coleccion.insertAdjacentHTML("beforeend", `<div class="card blue-grey darken-1">
-                                <div class="card-content white-text">
-                                <span class="Device 1">` + device.name + `</span>
-                                <p>` + device.description + `</p>
-                                </div>
-                                <div class="card-action">
-                                <div class="switch">
-                                    <label>
-                                    Off
-                                    <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
-                                    <span class="lever"></span>
-                                    On
-                                    </label>
-                                </div>
-                                </div>
-                            </div>`);
-    }
 
     handleEvent(event: Event): void {
         if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
@@ -158,7 +189,7 @@ class ListenerClickAgregar implements EventListenerObject {
             };
 
             this.devices.push(newDevice);
-            this.CrearTarjetaDevice(newDevice);
+            CrearTarjetaDevice(newDevice);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
             modal_instance.close();
         }
@@ -175,7 +206,8 @@ class ListenerClickAgregar implements EventListenerObject {
             const device = this.devices.find(d => d.id === deviceId);
             if (device) {
                 device.state = target.checked;
-                console.log(`Device ID ${device.id} state changed to ${device.state}`);
+                console.log(`Device ID ${device.id} su estado cambió a ${device.state}`);
+                CambiarEstadoDevice(device.id, device.state);
             }
         }
     }
