@@ -129,11 +129,14 @@ declare const M: any
 class MainListener implements EventListenerObject {
     private devices: Device[] = [];
 
+    public init() {
+        BuscarDevices(this.devices);
+    }
+
     handleEvent(event: Event): void {
         let target : HTMLInputElement = <HTMLInputElement>event.target;
-        if (event.type === "click") {
-            BuscarDevices(this.devices);
-            console.log("Evento capturado correctamente");
+        if (event) {
+            console.log(`Evento ${event.type} capturado correctamente`);
         }
 
         if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
@@ -202,4 +205,6 @@ window.addEventListener("load", () => {
     }
 
     dev_collection.addEventListener("change", mainListener);
+
+    mainListener.init();
 });
