@@ -167,6 +167,7 @@ class MainListener implements EventListenerObject {
             if (device) {
                 device.state = target.checked;
                 CambiarEstadoDevice(device.id, device.state);
+                console.log(`Device ID ${deviceId} su estado cambió a ${target.checked}`);
             }
         }
 
@@ -174,16 +175,6 @@ class MainListener implements EventListenerObject {
             console.log("Cancelar agregado de dispositivo capturado correctamente");
             var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
             modal_instance.close(); // Cierra el modal al hacer clic en cancelar
-        }
-
-        if (target && target.tagName === "INPUT" && target.type === "checkbox") {
-            const deviceId = parseInt(target.getAttribute("data-id") || "0");
-            console.log(`Device ID ${deviceId} su estado cambió a ${target.checked}`);
-            CambiarEstadoDevice(deviceId, target.checked);
-        }
-
-        if(target && target.tagName === "INPUT" && target.type === "checkbox") {
-            BuscarDevices(this.devices);
         }
     }
 }
@@ -204,8 +195,8 @@ window.addEventListener("load", () => {
 
     if (boton_modal_agregar_dispositivo) {
         boton_modal_agregar_dispositivo.addEventListener("click", mainListener);
-        document.getElementById("dev_collection")!.addEventListener("change", mainListener);
     }
+    
     if(boton_modal_cancelar) {
         boton_modal_cancelar.addEventListener("click", mainListener);
     }
