@@ -33,6 +33,37 @@ app.get('/devices/', function(req, res, next) {
     res.send(JSON.stringify(devices)).status(200);
 });
 
+app.post('/devices/:id/state', function(req, res, next) {
+    //res.send(JSON.stringify({ id: req.params.id })).status(200);
+    console.log("Entro al post");
+    utils.query('UPDATE Devices SET state=? WHERE id=?',[req.body.state,req.params.id],function(err,result,next){
+        if(err){
+            console.log("Entró al error");
+            console.log(err);
+            res.send("Error al encontrar device").status(500);
+        }
+        else{
+            console.log("Entró al error null");
+            res.send(`Estado de ${req.params.name} cambió a ${req.params.id}`).status(200);
+        }
+    });
+});
+
+app.post('/devices/', function(req, res, next) {
+    console.log("Entro al post");
+    utils.query('INSERT INTO Devices (name, description, state, type) VALUES (?,?,?,?)',[req.body.name,req.body.description,req.body.state,req.body.type],function(err,result,next){
+        if(err){
+            console.log("Entró al error");
+            console.log(err);
+            res.send("Error al crear device").status(500);
+        }
+        else{
+            console.log("Entró al error null");
+            res.send(`Device ${req.body.name} creado correctamente`).status(200);
+        }
+    });
+});
+
 app.listen(PORT, function(req, res) {
     console.log("NodeJS API running correctly");
 });

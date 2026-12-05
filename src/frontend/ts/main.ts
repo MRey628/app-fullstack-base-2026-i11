@@ -60,20 +60,20 @@ let empleado:Empleado = new Empleado("Matias", 30, 12345, 500000);
 let cliente:Cliente = new Cliente("Juan", 25, 54321, 1000);
 let proveedor:Proveedor = new Proveedor("Pedro", 40, 67890, "Producto A");
 
-function CambiarEstadoDevice(deviceId: number, newState: boolean): void {
+function CambiarEstadoDevice(device: Device): void {
     let consulta: XMLHttpRequest = new XMLHttpRequest();
     consulta.onreadystatechange = () => {
         if (consulta.readyState == 4) {
             if (consulta.status == 200) {
-                console.log(`Device ID ${deviceId} su estado cambió a ${newState}`);
+                console.log(`Device ID ${device.id} su estado cambió a ${device.state}`);
             } else {
                 alert("Error" + consulta.status);
             }
         }
     }
-    /*consulta.open("POST", `http://localhost:8000/devices/${deviceId}/state`, true);
+    consulta.open("POST", `http://localhost:8000/devices/${device.id}/state`, true);
     consulta.setRequestHeader("Content-Type", "application/json");
-    consulta.send(JSON.stringify({ state: newState }));*/
+    consulta.send(JSON.stringify(device));
 }
 
 function BuscarDevices(devices: Device[]): void {
@@ -124,6 +124,22 @@ function CrearTarjetaDevice(device: Device): void {
                         </div>`);
 }
 
+function AgregarDeviceDB(device: Device): void {
+    let consulta: XMLHttpRequest = new XMLHttpRequest();
+    consulta.onreadystatechange = () => {
+        if (consulta.readyState == 4) {
+            if (consulta.status == 200) {
+                console.log("Device agregado correctamente");
+            } else {
+                alert("Error" + consulta.status);
+            }
+        }
+    }
+    consulta.open("POST", "http://localhost:8000/devices", true);
+    consulta.setRequestHeader("Content-Type", "application/json");
+    consulta.send(JSON.stringify(device));
+}
+
 declare const M: any
 
 class MainListener implements EventListenerObject {
@@ -154,6 +170,7 @@ class MainListener implements EventListenerObject {
 
             this.devices.push(newDevice);
             CrearTarjetaDevice(newDevice);
+            AgregarDeviceDB(newDevice);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
             modal_instance.close();
         }
@@ -169,8 +186,8 @@ class MainListener implements EventListenerObject {
             const device = this.devices.find(d => d.id === deviceId);
             if (device) {
                 device.state = target.checked;
-                CambiarEstadoDevice(device.id, device.state);
-                console.log(`Device ID ${deviceId} su estado cambió a ${target.checked}`);
+                CambiarEstadoDevice(device);
+                console.log(`Device ID ${device.id} su estado cambió a ${target.checked}`);
             }
         }
 
