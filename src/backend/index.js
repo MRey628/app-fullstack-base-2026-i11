@@ -14,7 +14,7 @@ app.use(express.static('/home/node/app/static/'));
 //=======[ Main module code ]==================================================
 
 app.get('/devices/', function(req, res, next) {
-    devices = [
+    /*devices = [
         { 
             'id': 1, 
             'name': 'Lampara 1', 
@@ -29,12 +29,22 @@ app.get('/devices/', function(req, res, next) {
             'state': 1, 
             'type': 2, 
         },
-    ]
-    res.send(JSON.stringify(devices)).status(200);
+    ]*/
+    //res.send(JSON.stringify(devices)).status(200);
+    utils.query('SELECT * FROM Devices',[],function(err,result,next){
+        if(err){
+            console.log("Entró al error");
+            console.log(err);
+            res.send("Error al encontrar devices").status(500);
+        }
+        else{
+            console.log("Encontró devices");
+            res.send(JSON.stringify(result)).status(200);
+        }
+    })
 });
 
 app.post('/devices/:id/state', function(req, res, next) {
-    //res.send(JSON.stringify({ id: req.params.id })).status(200);
     console.log("Entro al post");
     utils.query('UPDATE Devices SET state=? WHERE id=?',[req.body.state,req.params.id],function(err,result,next){
         if(err){
