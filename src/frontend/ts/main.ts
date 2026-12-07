@@ -84,7 +84,7 @@ function BuscarDevices(devices: Device[]): void {
                 let dev_recibidos: Device[] = JSON.parse(consulta.responseText);
                 console.log("Devices recibidos correctamente");
                 for(let a of dev_recibidos){
-                    if(!devices.some(d => d.name === a.name)) {
+                    if(!devices.some(d => d.id === a.id)) {
                         console.log("ID: " + a.id + " - Nombre: " + a.name + " - Descripción: " + a.description + " - Estado: " + (a.state ? "Encendido" : "Apagado") + " - Tipo: " + a.type);
                         CrearTarjetaDevice(a);
                         devices.push(a);
@@ -104,32 +104,78 @@ function BuscarDevices(devices: Device[]): void {
     console.log("Consulta enviada correctamente");
 }
 
-function CrearTarjetaDevice(device: Device): void {
-    let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
-    dev_coleccion.insertAdjacentHTML("beforeend", `<div class="card blue-grey darken-1">
-                            <div class="card-content white-text">
-                            <span class="Device 1">` + device.name + `</span>
-                            <p>` + device.description + `</p>
-                            </div>
-                            <div class="card-action">
-                            <div class="switch">
-                                <label>
-                                Off
-                                <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
-                                <span class="lever"></span>
-                                On
-                                </label>
-                            </div>
-                            </div>
-                        </div>`);
-}
-
-function AgregarDeviceDB(device: Device): void {
+function EliminarDeviceDB(id: number): void {
     let consulta: XMLHttpRequest = new XMLHttpRequest();
     consulta.onreadystatechange = () => {
         if (consulta.readyState == 4) {
             if (consulta.status == 200) {
-                console.log("Device agregado correctamente");
+                console.log(`Device ID ${id} eliminado correctamente de la base de datos`);
+            } else {
+                alert("Error" + consulta.status);
+            }
+        }
+    }
+    consulta.open("DELETE", `http://localhost:8000/devices/${id}/borrar`, true);
+    consulta.send();
+}
+
+function EliminarDevice(devices:Device[],id: number): void {
+    let deviceIndex = -1;
+    for (let i = 0; i < devices.length; i++) {
+        if (devices[i].id === id) {
+            deviceIndex = i;
+            console.log(`Device ID ${id} encontrado en la lista de dispositivos`);
+            break;
+        }
+    }
+
+    if (deviceIndex !== -1) {
+        devices.splice(deviceIndex, 1);
+        let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
+        let tarjetaBorrar = dev_coleccion.querySelector(`.card[card-id="${id}"]`);
+        if (tarjetaBorrar) {
+            tarjetaBorrar.remove();
+            EliminarDeviceDB(id);
+        }
+        console.log(`Device ID ${id} eliminado correctamente`);
+    } else {
+        console.log(`Device ID ${id} no encontrado`);
+    }
+}
+
+function CrearTarjetaDevice(device: Device): void {
+    let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
+    dev_coleccion.insertAdjacentHTML("beforeend", 
+        `<div class="card blue-grey darken-1" card-id="${device.id}">
+            <div class="card-content white-text">
+                <span class="Device 1">` + device.name + `</span>
+                <p>` + device.description + `</p>
+            </div>
+            <div class="card-action">
+                 <div>
+                    <input type="button" value="borrar" class="btn eliminar" data-id="${device.id}")">
+                </div>
+                <div class="switch">
+                    <label>
+                        Off
+                        <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
+                        <span class="lever"></span>
+                        On
+                    </label>
+                </div>
+            </div>
+        </div>`);
+}
+
+function AgregarDeviceDB(device: Device,devices: Device[]): void {
+    let consulta: XMLHttpRequest = new XMLHttpRequest();
+    consulta.onreadystatechange = () => {
+        if (consulta.readyState == 4) {
+            if (consulta.status == 200) {
+                let nuevoDevice: Device = JSON.parse(consulta.responseText);
+                devices.push(nuevoDevice);
+                console.log("Device agregado correctamente:"+nuevoDevice.name);
+                CrearTarjetaDevice(nuevoDevice);
             } else {
                 alert("Error" + consulta.status);
             }
@@ -149,10 +195,19 @@ class MainListener implements EventListenerObject {
         BuscarDevices(this.devices);
     }
 
+    public getDevices(): Device[] {
+        return this.devices;
+    }
+
     handleEvent(event: Event): void {
         let target : HTMLInputElement = <HTMLInputElement>event.target;
         if (event) {
             console.log(`Evento ${event.type} capturado correctamente`);
+        }
+
+        if(event.type === "click" && target.classList.contains("eliminar")) {
+            const deviceId = parseInt(target.getAttribute("data-id") || "0");
+            EliminarDevice(this.devices, deviceId);
         }
 
         if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
@@ -169,8 +224,7 @@ class MainListener implements EventListenerObject {
             };
 
             this.devices.push(newDevice);
-            CrearTarjetaDevice(newDevice);
-            AgregarDeviceDB(newDevice);
+            AgregarDeviceDB(newDevice, this.devices);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
             modal_instance.close();
         }
@@ -222,6 +276,7 @@ window.addEventListener("load", () => {
     }
 
     dev_collection.addEventListener("change", mainListener);
+    dev_collection.addEventListener("click", mainListener);
 
     mainListener.init();
 });

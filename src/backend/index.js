@@ -44,6 +44,21 @@ app.get('/devices/', function(req, res, next) {
     })
 });
 
+app.delete('/devices/:id/borrar', function(req, res, next) {
+    console.log("Entro al delete");
+    utils.query('DELETE FROM Devices WHERE id=?',[req.params.id],function(err,result,next){
+        if(err){
+            console.log("Entró al error");
+            console.log(err);
+            res.send("Error al borrar device").status(500);
+        }
+        else{
+            console.log("No hubo error al borrar device");
+            res.send(`Device ${req.params.id} borrado correctamente`).status(200);
+        }
+    });
+});
+
 app.post('/devices/:id/state', function(req, res, next) {
     console.log("Entro al post");
     utils.query('UPDATE Devices SET state=? WHERE id=?',[req.body.state,req.params.id],function(err,result,next){
@@ -68,8 +83,15 @@ app.post('/devices/', function(req, res, next) {
             res.send("Error al crear device").status(500);
         }
         else{
-            console.log("Entró al error null");
-            res.send(`Device ${req.body.name} creado correctamente`).status(200);
+            console.log("Sin errores al crear device");
+            //res.send(`Device ${req.body.name} creado correctamente`).status(200);
+            res.send(({
+                id: result.insertId,
+                name: req.body.name,
+                description: req.body.description,
+                state: req.body.state,
+                type: req.body.type
+            })).status(200);
         }
     });
 });
