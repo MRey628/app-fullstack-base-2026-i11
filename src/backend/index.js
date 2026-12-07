@@ -105,8 +105,13 @@ app.put('/devices/:id/editar', function(req, res, next) {
             res.send("Error al editar device").status(500);
         }
         else{
-            console.log("Sin errores al editar device");
-            res.send(`Device ${req.params.id} editado correctamente`).status(200);
+            if(result.affectedRows == 0){
+                res.send(`Device ${req.params.id} no encontrado`).status(404);
+            }
+            else{
+                console.log("Sin errores al editar device");
+                res.json({id: req.params.id, name: req.body.name, description: req.body.description}).status(200);
+            }
         }
     });
 });

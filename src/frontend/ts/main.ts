@@ -164,7 +164,7 @@ function CrearTarjetaDevice(device: Device): void {
                     </style>
                 </div>
                 <div>
-                <input type="button" value="editar" class="btn small yellow darken-2 btn editar" data-id="${device.id}")">
+                <input type="button" value="editar" id="btn_editar_${device.id}" class="btn small yellow darken-2 btn editar" data-id="${device.id}">
                 </div>
                 <style>
                     .btn.eliminar {margin-top: 10px;margin-bottom: 10px;}
@@ -179,11 +179,23 @@ function CrearTarjetaDevice(device: Device): void {
         </div>`);
 }
 
-function EditarDeviceDB(device: Device): void {
+function EditarDeviceDB(devices: Device[], device: Device): void {
     let consulta: XMLHttpRequest = new XMLHttpRequest();
     consulta.onreadystatechange = () => {
         if (consulta.readyState == 4) {
             if (consulta.status == 200) {
+                //Encuentra el dispositivo a editar
+                let deviceEditado = devices.find(d => d.id === device.id);
+                if(deviceEditado) {
+                    deviceEditado.name = device.name;
+                    deviceEditado.description = device.description;
+                }
+                //Encuentra la tarjeta del dispositivo a editar y actualiza su contenido
+                let tarjetaEditar = document.querySelector(`.card[card-id="${device.id}"]`);
+                if(tarjetaEditar) {
+                    tarjetaEditar.querySelector(".Device")!.textContent = device.name;
+                    tarjetaEditar.querySelector("p")!.textContent = device.description;
+                }
                 console.log(`Device ID ${device.id} editado correctamente en la base de datos`);
             } else {
                 alert("Error" + consulta.status);
@@ -218,7 +230,7 @@ declare const M: any
 
 class MainListener implements EventListenerObject {
     private devices: Device[] = [];
-
+    private idEditando: number | null = null; // Variable para almacenar el ID del dispositivo que se está editando
     public init() {
         BuscarDevices(this.devices);
     }
@@ -257,6 +269,62 @@ class MainListener implements EventListenerObject {
             modal_instance.close();
         }
 
+        if (event.type === "click" && event.target === document.getElementById("btn_editar_" + target.getAttribute("data-id"))) {
+            console.log("Editar tarjeta de dispositivo capturado correctamente");
+
+            const deviceId = parseInt(target.getAttribute("data-id") || "0");
+            const viejoDevice = this.devices.find(d => d.id === deviceId);
+            if (!viejoDevice) {
+                console.log(`No se encontró el dispositivo con ID ${deviceId} para editar.`);
+                return;
+            }
+
+            // Recordar cuál se está editando, para usarlo al Guardar
+            this.idEditando = deviceId;
+
+            // Cargar los datos ACTUALES en los inputs (se escribe .value, no se lee)
+            (document.getElementById("modal_nombre_disp_edit") as HTMLInputElement).value = viejoDevice.name;
+            (document.getElementById("modal_ubicacion_disp_edit") as HTMLInputElement).value = viejoDevice.description;
+
+            M.Modal.getInstance(document.getElementById("modal_editar_dispositivo")).open();
+        }
+
+        if (event.type === "click" && event.target === document.getElementById("boton_modal_editar_dispositivo")) {
+            console.log("Guardar cambios de dispositivo capturado correctamente");
+
+            if (this.idEditando === null) {
+                console.log("No hay un dispositivo seleccionado para editar.");
+                return;
+            }
+
+            const deviceId = this.idEditando;
+            const deviceToEdit = this.devices.find(d => d.id === deviceId);
+            if (!deviceToEdit) {
+                console.log(`No se encontró el dispositivo con ID ${deviceId} para guardar cambios.`);
+                return;
+            }
+
+            // Actualizar los datos del dispositivo con los valores de los inputs
+            deviceToEdit.name = (document.getElementById("modal_nombre_disp_edit") as HTMLInputElement).value;
+            deviceToEdit.description = (document.getElementById("modal_ubicacion_disp_edit") as HTMLInputElement).value;
+
+            EditarDeviceDB(this.devices, deviceToEdit);
+
+            // Cerrar el modal después de guardar los cambios
+            M.Modal.getInstance(document.getElementById("modal_editar_dispositivo")).close();
+
+            // Limpiar la variable de edición
+            this.idEditando = null;
+        }
+
+        if (event.type === "click" && event.target === document.getElementById("boton_modal_cancelar_editar_dispositivo")) {
+            console.log("Cancelar edición de dispositivo capturado correctamente");
+            var modal_instance = M.Modal.getInstance(document.getElementById("modal_editar_dispositivo"));
+            modal_instance.close(); // Cierra el modal al hacer clic en cancelar
+            this.idEditando = null; // Limpiar la variable de edición
+        }
+
+
         if (event.type === "click" && event.target === document.getElementById("boton_modal_cancelar")) {
             console.log("Cancelar agregado de dispositivo capturado correctamente");
             var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
@@ -283,10 +351,14 @@ class MainListener implements EventListenerObject {
 
 window.addEventListener("load", () => {
     let boton_agregar = document.getElementById("boton_agregar");
-    var elems = document.getElementById("modal_agregar_dispositivo");
+    var elems_modal_agregar_dispositivo = document.getElementById("modal_agregar_dispositivo");
     var boton_modal_agregar_dispositivo = document.getElementById("boton_modal_agregar_dispositivo");
+    var elems_modal_editar_dispositivo = document.getElementById("modal_editar_dispositivo");
+    var boton_modal_editar_dispositivo = document.getElementById("boton_modal_editar_dispositivo");
+    var boton_modal_cancelar_editar_dispositivo = document.getElementById("boton_modal_cancelar_editar_dispositivo");
     var boton_modal_cancelar = document.getElementById("boton_modal_cancelar");
-    var modal_instance = M.Modal.init(elems, null);
+    var modal_instance_agregar = M.Modal.init(elems_modal_agregar_dispositivo, null);
+    var modal_instance_editar = M.Modal.init(elems_modal_editar_dispositivo, null);
     let dev_collection = document.getElementById("dev_collection") as HTMLElement;
 
     let mainListener = new MainListener();
@@ -297,6 +369,14 @@ window.addEventListener("load", () => {
 
     if (boton_modal_agregar_dispositivo) {
         boton_modal_agregar_dispositivo.addEventListener("click", mainListener);
+    }
+
+    if (boton_modal_editar_dispositivo) {
+        boton_modal_editar_dispositivo.addEventListener("click", mainListener);
+    }
+
+    if(boton_modal_cancelar_editar_dispositivo) {
+        boton_modal_cancelar_editar_dispositivo.addEventListener("click", mainListener);
     }
     
     if(boton_modal_cancelar) {
