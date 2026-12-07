@@ -152,9 +152,6 @@ function CrearTarjetaDevice(device: Device): void {
                 <p>` + device.description + `</p>
             </div>
             <div class="card-action">
-                 <div>
-                    <input type="button" value="borrar" class="btn eliminar" data-id="${device.id}")">
-                </div>
                 <div class="switch">
                     <label>
                         Off
@@ -162,9 +159,40 @@ function CrearTarjetaDevice(device: Device): void {
                         <span class="lever"></span>
                         On
                     </label>
+                    <style>
+                        .switch {margin-top: 10px;margin-bottom: 10px;}
+                    </style>
                 </div>
+                <div>
+                <input type="button" value="editar" class="btn small yellow darken-2 btn editar" data-id="${device.id}")">
+                </div>
+                <style>
+                    .btn.eliminar {margin-top: 10px;margin-bottom: 10px;}
+                </style>
+                <div>
+                    <input type="button" value="borrar" class="btn small red btn eliminar" data-id="${device.id}")">
+                </div>
+                <style>
+                    .btn.eliminar {margin-top: 10px;margin-bottom: 10px;}
+                </style>
             </div>
         </div>`);
+}
+
+function EditarDeviceDB(device: Device): void {
+    let consulta: XMLHttpRequest = new XMLHttpRequest();
+    consulta.onreadystatechange = () => {
+        if (consulta.readyState == 4) {
+            if (consulta.status == 200) {
+                console.log(`Device ID ${device.id} editado correctamente en la base de datos`);
+            } else {
+                alert("Error" + consulta.status);
+            }
+        }
+    }
+    consulta.open("PUT", `http://localhost:8000/devices/${device.id}/editar`, true);
+    consulta.setRequestHeader("Content-Type", "application/json");
+    consulta.send(JSON.stringify(device));
 }
 
 function AgregarDeviceDB(device: Device,devices: Device[]): void {

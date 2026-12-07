@@ -96,6 +96,21 @@ app.post('/devices/', function(req, res, next) {
     });
 });
 
+app.put('/devices/:id/editar', function(req, res, next) {
+    console.log("Entro al put");
+    utils.query('UPDATE Devices SET name=?, description=?, state=?, type=? WHERE id=?',[req.body.name,req.body.description,req.body.state,req.body.type,req.params.id],function(err,result,next){
+        if(err){
+            console.log("Entró al error");
+            console.log(err);
+            res.send("Error al editar device").status(500);
+        }
+        else{
+            console.log("Sin errores al editar device");
+            res.send(`Device ${req.params.id} editado correctamente`).status(200);
+        }
+    });
+});
+
 app.listen(PORT, function(req, res) {
     console.log("NodeJS API running correctly");
 });
