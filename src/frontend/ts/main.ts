@@ -167,7 +167,7 @@ function CrearTarjetaDevice(device: Device): void {
                 <span class="Device 1">` + device.name + `</span>
                 <p>` + device.description + `</p>
             </div>
-            <div class="control-estado" style="padding: 20px;align-items: center;display: flex;justify-content: center;">
+            <div class="control-estado" style="align-items: center;display: flex;justify-content: space-around;margin-bottom: 10px;">
                 ${GenerarSelectorTarjeta(device)}
             </div>
             <div class="card-action">
