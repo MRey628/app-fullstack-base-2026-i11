@@ -143,38 +143,38 @@ function EliminarDevice(devices:Device[],id: number): void {
     }
 }
 
+function GenerarSelectorTarjeta(device: Device): string {
+    if (device.type === 1) {
+        return `<div class="range-field" style="height: 20px;align-items: center;display: flex;">
+                    <input type="range" min="0" max="10" value="${device.state}" data-id="${device.id}">
+                </div>`;
+    }
+    return `<div class="switch">
+                <label>
+                    Off
+                    <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
+                    <span class="lever"></span>
+                    On
+                </label>
+            </div>`;
+}
+
 function CrearTarjetaDevice(device: Device): void {
     let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
-    dev_coleccion.insertAdjacentHTML("beforeend", 
-        `<div class="card blue-grey darken-1" card-id="${device.id}">
+    dev_coleccion.insertAdjacentHTML("beforeend",
+        `<div class="card blue-grey darken-1" card-id="${device.id}" style="margin: 10px;">
             <div class="card-content white-text">
                 <span class="Device 1">` + device.name + `</span>
                 <p>` + device.description + `</p>
             </div>
+            <div class="control-estado" style="padding: 20px;align-items: center;display: flex;justify-content: center;">
+                ${GenerarSelectorTarjeta(device)}
+            </div>
             <div class="card-action">
-                <div class="switch">
-                    <label>
-                        Off
-                        <input type="checkbox" data-id="${device.id}" ${device.state ? "checked" : ""}>
-                        <span class="lever"></span>
-                        On
-                    </label>
-                    <style>
-                        .switch {margin-top: 10px;margin-bottom: 10px;}
-                    </style>
+                <div class="acciones-device" style="align-items: center;display: flex;justify-content: space-between;">
+                    <input type="button" value="editar" id="btn_editar_${device.id}" class="btn-small yellow darken-2 editar" data-id="${device.id}">
+                    <input type="button" value="borrar" class="btn-small red eliminar" data-id="${device.id}">
                 </div>
-                <div>
-                <input type="button" value="editar" id="btn_editar_${device.id}" class="btn small yellow darken-2 btn editar" data-id="${device.id}">
-                </div>
-                <style>
-                    .btn.eliminar {margin-top: 10px;margin-bottom: 10px;}
-                </style>
-                <div>
-                    <input type="button" value="borrar" class="btn small red btn eliminar" data-id="${device.id}")">
-                </div>
-                <style>
-                    .btn.eliminar {margin-top: 10px;margin-bottom: 10px;}
-                </style>
             </div>
         </div>`);
 }
@@ -189,12 +189,15 @@ function EditarDeviceDB(devices: Device[], device: Device): void {
                 if(deviceEditado) {
                     deviceEditado.name = device.name;
                     deviceEditado.description = device.description;
+                    deviceEditado.state = device.state;
+                    deviceEditado.type = device.type;
                 }
                 //Encuentra la tarjeta del dispositivo a editar y actualiza su contenido
                 let tarjetaEditar = document.querySelector(`.card[card-id="${device.id}"]`);
                 if(tarjetaEditar) {
                     tarjetaEditar.querySelector(".Device")!.textContent = device.name;
                     tarjetaEditar.querySelector("p")!.textContent = device.description;
+                    tarjetaEditar.querySelector(".control-estado")!.innerHTML = GenerarSelectorTarjeta(device);
                 }
                 console.log(`Device ID ${device.id} editado correctamente en la base de datos`);
             } else {
@@ -254,13 +257,14 @@ class MainListener implements EventListenerObject {
             var nombre_disp = (document.getElementById("modal_nombre_disp") as HTMLInputElement).value;
             var ubicacion_disp = (document.getElementById("modal_ubicacion_disp") as HTMLInputElement).value;
             var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
+            var type_disp = (document.getElementById("modal_tipo_disp") as HTMLSelectElement).value; // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
 
             let newDevice: Device = {
                 id: this.devices.length + 1,
                 name: nombre_disp,
                 description: ubicacion_disp,
-                state: false,
-                type: 1 // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
+                state: 0,
+                type: parseInt(type_disp) // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
             };
 
             this.devices.push(newDevice);
@@ -304,6 +308,11 @@ class MainListener implements EventListenerObject {
                 return;
             }
 
+            deviceToEdit.type = parseInt((document.getElementById("modal_tipo_disp_edit") as HTMLSelectElement).value);
+            if (deviceToEdit.type === 0) {
+                deviceToEdit.state = deviceToEdit.state > 0 ? 1 : 0;
+            }
+
             // Actualizar los datos del dispositivo con los valores de los inputs
             deviceToEdit.name = (document.getElementById("modal_nombre_disp_edit") as HTMLInputElement).value;
             deviceToEdit.description = (document.getElementById("modal_ubicacion_disp_edit") as HTMLInputElement).value;
@@ -331,13 +340,14 @@ class MainListener implements EventListenerObject {
             modal_instance.close(); // Cierra el modal al hacer clic en cancelar
         }
 
-        if (target && target.tagName === "INPUT" && target.type === "checkbox") {
+        if (event.type === "change" && target.tagName === "INPUT" && (target.type === "checkbox" || target.type === "range")) {
             const deviceId = parseInt(target.getAttribute("data-id") || "0");
             const device = this.devices.find(d => d.id === deviceId);
             if (device) {
-                device.state = target.checked;
+                device.state = (target.type === "checkbox")
+                    ? (target.checked ? 1 : 0)      // switch → 0 o 1
+                    : parseInt(target.value);       // slider → 0 a 100
                 CambiarEstadoDevice(device);
-                console.log(`Device ID ${device.id} su estado cambió a ${target.checked}`);
             }
         }
 

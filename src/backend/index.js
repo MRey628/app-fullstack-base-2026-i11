@@ -14,23 +14,6 @@ app.use(express.static('/home/node/app/static/'));
 //=======[ Main module code ]==================================================
 
 app.get('/devices/', function(req, res, next) {
-    /*devices = [
-        { 
-            'id': 1, 
-            'name': 'Lampara 1', 
-            'description': 'Luz living', 
-            'state': 0, 
-            'type': 1, 
-        },
-        { 
-            'id': 2, 
-            'name': 'Ventilador 1', 
-            'description': 'Ventilador Habitacion', 
-            'state': 1, 
-            'type': 2, 
-        },
-    ]*/
-    //res.send(JSON.stringify(devices)).status(200);
     utils.query('SELECT * FROM Devices',[],function(err,result,next){
         if(err){
             console.log("Entró al error");
@@ -61,7 +44,11 @@ app.delete('/devices/:id/borrar', function(req, res, next) {
 
 app.post('/devices/:id/state', function(req, res, next) {
     console.log("Entro al post");
-    utils.query('UPDATE Devices SET state=? WHERE id=?',[req.body.state,req.params.id],function(err,result,next){
+    let state = parseInt(req.body.state);
+    if (!Number.isInteger(state) || state < 0 || state > 100) {
+        return res.status(400).send('state debe ser un entero entre 0 y 100');
+    }
+    utils.query('UPDATE Devices SET state=? WHERE id=?',[state,req.params.id],function(err,result,next){
         if(err){
             console.log("Entró al error");
             console.log(err);
