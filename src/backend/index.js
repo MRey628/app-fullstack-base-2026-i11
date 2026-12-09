@@ -18,11 +18,11 @@ app.get('/devices/', function(req, res, next) {
         if(err){
             console.log("Entró al error");
             console.log(err);
-            res.send("Error al encontrar devices").status(500);
+            res.status(500).send("Error al encontrar devices");
         }
         else{
             console.log("Encontró devices");
-            res.send(JSON.stringify(result)).status(200);
+            res.status(200).send(JSON.stringify(result));
         }
     })
 });
@@ -33,11 +33,11 @@ app.delete('/devices/:id/borrar', function(req, res, next) {
         if(err){
             console.log("Entró al error");
             console.log(err);
-            res.send("Error al borrar device").status(500);
+            res.status(500).send("Error al borrar device");
         }
         else{
             console.log("No hubo error al borrar device");
-            res.send(`Device ${req.params.id} borrado correctamente`).status(200);
+            res.status(200).send(`Device ${req.params.id} borrado correctamente`);
         }
     });
 });
@@ -52,11 +52,11 @@ app.post('/devices/:id/state', function(req, res, next) {
         if(err){
             console.log("Entró al error");
             console.log(err);
-            res.send("Error al encontrar device").status(500);
+            res.status(500).send("Error al encontrar device");
         }
         else{
             console.log("Entró al error null");
-            res.send(`Estado de ${req.params.name} cambió a ${req.params.id}`).status(200);
+            res.status(200).send(`Estado de ${req.params.id} cambió a ${state}`);
         }
     });
 });
@@ -67,18 +67,18 @@ app.post('/devices/', function(req, res, next) {
         if(err){
             console.log("Entró al error");
             console.log(err);
-            res.send("Error al crear device").status(500);
+            res.status(500).send("Error al crear device");
         }
         else{
             console.log("Sin errores al crear device");
             //res.send(`Device ${req.body.name} creado correctamente`).status(200);
-            res.send(({
+            res.status(200).send(({
                 id: result.insertId,
                 name: req.body.name,
                 description: req.body.description,
                 state: req.body.state,
                 type: req.body.type
-            })).status(200);
+            }));
         }
     });
 });
@@ -89,15 +89,15 @@ app.put('/devices/:id/editar', function(req, res, next) {
         if(err){
             console.log("Entró al error");
             console.log(err);
-            res.send("Error al editar device").status(500);
+            res.status(500).send("Error al editar device");
         }
         else{
             if(result.affectedRows == 0){
-                res.send(`Device ${req.params.id} no encontrado`).status(404);
+                res.status(404).send(`Device ${req.params.id} no encontrado`);
             }
             else{
                 console.log("Sin errores al editar device");
-                res.json({id: req.params.id, name: req.body.name, description: req.body.description}).status(200);
+                res.status(200).json({id: req.params.id, name: req.body.name, description: req.body.description});
             }
         }
     });

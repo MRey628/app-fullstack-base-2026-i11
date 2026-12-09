@@ -1,65 +1,3 @@
-
-/*function SayHello(){
-    let current_value = document.getElementById("textarea_1") as HTMLInputElement;
-    let new_value = "Hello world!!!" + "\n" + current_value.value;
-    document.getElementById("textarea_1").innerHTML = new_value;
-}*/
-
-
-function Sumar(a:number,b:number):number{
-    return a + b;
-}
-
-function Restar(a:number,b:number):number{
-    return a - b;
-}
-
-function Multiplicar(a:number,b:number):number{
-    return a * b;
-}
-
-function Dividir(a:number,b:number):number{
-    if(b == 0){
-        alert("No se puede dividir entre cero");
-        return 0;
-    }
-    return a / b;
-}
-
-function Operar(a:number,b:number,operacion:any):number{
-    switch(operacion){
-        case "sumar":
-            return Sumar(a,b);
-        case "restar":
-            return Restar(a,b);
-        case "multiplicar":
-            return Multiplicar(a,b);
-        case "dividir":
-            return Dividir(a,b);
-        default:
-            alert("Operación no válida");
-            return 0;
-    }
-}
-
-/*let resultado:number = 0;
-let a:number = 0;
-let b:number = 0;
-a = 5;
-b = 3;
-resultado = Operar(a, b, "sumar");
-alert(a+"+"+b+" = "+resultado);
-resultado = Operar(a, b, "restar");
-alert(a+"-"+b+" = "+resultado);
-resultado = Operar(a, b, "multiplicar");
-alert(a+"*"+b+" = "+resultado);
-resultado = Operar(a, b, "dividir");
-alert(a+"/"+b+" = "+resultado);*/
-
-let empleado:Empleado = new Empleado("Matias", 30, 12345, 500000);
-let cliente:Cliente = new Cliente("Juan", 25, 54321, 1000);
-let proveedor:Proveedor = new Proveedor("Pedro", 40, 67890, "Producto A");
-
 function CambiarEstadoDevice(device: Device): void {
     let consulta: XMLHttpRequest = new XMLHttpRequest();
     consulta.onreadystatechange = () => {
@@ -104,43 +42,29 @@ function BuscarDevices(devices: Device[]): void {
     console.log("Consulta enviada correctamente");
 }
 
-function EliminarDeviceDB(id: number): void {
+// Parte local: solo actualiza el array y la página
+function EliminarDevice(devices: Device[], id: number): void {
+    const indice = devices.findIndex(d => d.id === id);
+    if (indice !== -1) {
+        devices.splice(indice, 1);
+    }
+    document.querySelector(`.card[card-id="${id}"]`)?.remove();
+}
+
+// Parte de red: pide el borrado y, si sale bien, llama a la parte local
+function EliminarDeviceDB(devices: Device[], id: number): void {
     let consulta: XMLHttpRequest = new XMLHttpRequest();
     consulta.onreadystatechange = () => {
         if (consulta.readyState == 4) {
             if (consulta.status == 200) {
-                console.log(`Device ID ${id} eliminado correctamente de la base de datos`);
+                EliminarDevice(devices, id);
             } else {
-                alert("Error" + consulta.status);
+                alert("Error " + consulta.status);
             }
         }
     }
     consulta.open("DELETE", `http://localhost:8000/devices/${id}/borrar`, true);
     consulta.send();
-}
-
-function EliminarDevice(devices:Device[],id: number): void {
-    let deviceIndex = -1;
-    for (let i = 0; i < devices.length; i++) {
-        if (devices[i].id === id) {
-            deviceIndex = i;
-            console.log(`Device ID ${id} encontrado en la lista de dispositivos`);
-            break;
-        }
-    }
-
-    if (deviceIndex !== -1) {
-        devices.splice(deviceIndex, 1);
-        let dev_coleccion: HTMLElement = document.getElementById("dev_collection") as HTMLElement;
-        let tarjetaBorrar = dev_coleccion.querySelector(`.card[card-id="${id}"]`);
-        if (tarjetaBorrar) {
-            tarjetaBorrar.remove();
-            EliminarDeviceDB(id);
-        }
-        console.log(`Device ID ${id} eliminado correctamente`);
-    } else {
-        console.log(`Device ID ${id} no encontrado`);
-    }
 }
 
 function GenerarSelectorTarjeta(device: Device): string {
@@ -164,8 +88,8 @@ function CrearTarjetaDevice(device: Device): void {
     dev_coleccion.insertAdjacentHTML("beforeend",
         `<div class="card blue-grey darken-1" card-id="${device.id}" style="margin: 10px;">
             <div class="card-content white-text">
-                <span class="Device 1">` + device.name + `</span>
-                <p>` + device.description + `</p>
+                <span class="Device 1"></span>
+                <p></p>
             </div>
             <div class="control-estado" style="align-items: center;display: flex;justify-content: space-around;margin-bottom: 10px;">
                 ${GenerarSelectorTarjeta(device)}
@@ -177,6 +101,11 @@ function CrearTarjetaDevice(device: Device): void {
                 </div>
             </div>
         </div>`);
+
+    // La tarjeta recién insertada es el último hijo de la colección
+    const tarjeta = dev_coleccion.lastElementChild as HTMLElement;
+    tarjeta.querySelector(".Device")!.textContent = device.name;
+    tarjeta.querySelector("p")!.textContent = device.description;
 }
 
 function EditarDeviceDB(devices: Device[], device: Device): void {
@@ -250,7 +179,7 @@ class MainListener implements EventListenerObject {
 
         if(event.type === "click" && target.classList.contains("eliminar")) {
             const deviceId = parseInt(target.getAttribute("data-id") || "0");
-            EliminarDevice(this.devices, deviceId);
+            EliminarDeviceDB(this.devices, deviceId);
         }
 
         if (event.type === "click" && event.target === document.getElementById("boton_modal_agregar_dispositivo")) {
