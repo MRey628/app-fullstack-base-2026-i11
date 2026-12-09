@@ -158,19 +158,142 @@ En esta sección podés ver los detalles específicos de funcionamiento del cód
 
 ### Agregar un dispositivo
 
-Completá los pasos para agregar un dispositivo desde el cliente web.
+Para agregar un dispositivo desde el cliente web, se deben seguir los siguientes pasos:
+1. Hacer click en el botón de Agregar, eso abrirá el modal
+2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo
+    2.1 Type 0 para dispositivos On/Off y 1 para dispositivos regulables
+3. Pulsar Guardar para aceptar el nuevo dispositivo, o Cancelar para descartar los cambios
+
+### Editar un dispositivo
+
+Para agregar un dispositivo desde el cliente web, se deben seguir los siguientes pasos:
+1. Hacer click en el botón de Editar, del dispositivo a editar. Eso abrirá el modal
+2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo
+    2.1 Type 0 para dispositivos On/Off y 1 para dispositivos regulables
+3. Pulsar Guardar para aceptar los cambios, o Cancelar para descartar los cambios
 
 ### Frontend
 
-Completá todos los detalles sobre cómo armaste el frontend, sus interacciones, etc.
+El cliente web es una Single Page Application escrita en TypeScript con estilos de Materialize. El código está en src/frontend/ts/:
+
+device.ts: la clase Device (id, name, description, state, type).
+main.ts: la lógica de la página.
+
+Puntos principales de main.ts:
+
+MainListener implementa EventListenerObject y concentra todos los eventos de la página en su método handleEvent. Mantiene la lista de dispositivos en memoria (devices) y el id del dispositivo que se está editando (idEditando).
+Delegación de eventos: las tarjetas se crean dinámicamente, así que en lugar de un listener por botón hay uno solo en el contenedor dev_collection, para los eventos click y change. Cada botón y cada switch llevan un atributo data-id con el id del dispositivo.
+Una función por operación del backend, todas con XMLHttpRequest: BuscarDevices, AgregarDeviceDB, CambiarEstadoDevice, EditarDeviceDB y EliminarDeviceDB.
+CrearTarjetaDevice genera la tarjeta de un dispositivo y la agrega a la lista.
+
+Al cargar la página, BuscarDevices pide los dispositivos al servidor y crea una tarjeta por cada uno.
 
 ### Backend
 
-Completá todos los detalles de funcionamiento sobre el backend, sus interacciones con el cliente web, la base de datos, etc.
+El servicio está en src/backend/ y usa Express para atender los pedidos HTTP y la librería mysql para consultar la base de datos.
+
+mysql-connector.js abre la conexión con MySQL y la exporta.
+index.js define los endpoints y sirve los archivos del cliente web.
+
+Todas las consultas usan parámetros (?), así que los datos que envía el cliente nunca se concatenan al SQL. Eso evita la inyección SQL.
 
 <details><summary><b>Ver los endpoints disponibles</b></summary><br>
 
-Completá todos los endpoints del backend con los metodos disponibles, los headers y body que recibe, lo que devuelve, ejemplos, etc.
+Método	Ruta	            Acción
+GET	    /devices/	        Lista todos los dispositivos
+POST	/devices/	        Crea un dispositivo
+POST	/devices/:id/state	Cambia el estado de un dispositivo
+PUT	    /devices/:id/editar Edita nombre, ubicación y tipo
+DELETE	/devices/:id/borrar	Borra un dispositivo
+
+Todos los cuerpos de los pedidos van en JSON, con el encabezado Content-Type: application/json. Si hay un error en la base de datos, el servidor responde 500.
+
+1) Listar dispositivos
+
+GET /devices/
+
+Respuesta 200:
+
+json
+[
+    {
+        "id": 1,
+        "name": "Lampara 1",
+        "description": "Luz living",
+        "state": 1,
+        "type": 0
+    }
+]
+2) Crear un dispositivo
+
+POST /devices/
+
+Cuerpo del pedido:
+
+json
+{
+    "name": "Lampara patio",
+    "description": "Patio trasero",
+    "state": false,
+    "type": 0
+}
+
+Respuesta 200, con el id asignado por MySQL:
+
+json
+{
+    "id": 12,
+    "name": "Lampara patio",
+    "description": "Patio trasero",
+    "state": false,
+    "type": 0
+}
+
+Si type no es 0 ni 1, responde 400.
+
+3) Cambiar el estado
+
+POST /devices/:id/state
+
+Cuerpo del pedido:
+
+json
+{
+    "state": true
+}
+
+Respuesta 200 con un mensaje de confirmación.
+
+4) Editar un dispositivo
+
+PUT /devices/:id/editar
+
+Cuerpo del pedido:
+
+json
+{
+    "name": "Lampara patio",
+    "description": "Patio delantero",
+    "type": 1
+}
+
+Respuesta 200:
+
+json
+{
+    "id": 12,
+    "name": "Lampara patio",
+    "description": "Patio delantero",
+    "type": 1
+}
+
+Responde 404 si no existe un dispositivo con ese id, y 400 si type no es 0 ni 1.
+
+5) Borrar un dispositivo
+
+DELETE /devices/:id/borrar
+
+Sin cuerpo. Respuesta 200 con un mensaje de confirmación.
 
 1) Devolver el estado de los dispositivos.
 

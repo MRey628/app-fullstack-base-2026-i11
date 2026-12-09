@@ -167,10 +167,6 @@ class MainListener implements EventListenerObject {
         BuscarDevices(this.devices);
     }
 
-    public getDevices(): Device[] {
-        return this.devices;
-    }
-
     handleEvent(event: Event): void {
         let target : HTMLInputElement = <HTMLInputElement>event.target;
         if (event) {
@@ -189,14 +185,13 @@ class MainListener implements EventListenerObject {
             var type_disp = (document.getElementById("modal_tipo_disp") as HTMLSelectElement).value; // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
 
             let newDevice: Device = {
-                id: this.devices.length + 1,
+                id: 0, // El ID será asignado por el backend
                 name: nombre_disp,
                 description: ubicacion_disp,
                 state: 0,
                 type: parseInt(type_disp) // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
             };
 
-            this.devices.push(newDevice);
             AgregarDeviceDB(newDevice, this.devices);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
             modal_instance.close();
