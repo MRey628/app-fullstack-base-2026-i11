@@ -184,7 +184,7 @@ class MainListener implements EventListenerObject {
             var modal_instance = M.Modal.getInstance(document.getElementById("modal_agregar_dispositivo"));
             var type_disp = (document.getElementById("modal_tipo_disp") as HTMLSelectElement).value; // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
 
-            let newDevice: Device = {
+            let nuevoDevice: Device = {
                 id: 0, // El ID será asignado por el backend
                 name: nombre_disp,
                 description: ubicacion_disp,
@@ -192,7 +192,7 @@ class MainListener implements EventListenerObject {
                 type: parseInt(type_disp) // Asignar un tipo por defecto, puedes cambiarlo según tus necesidades
             };
 
-            AgregarDeviceDB(newDevice, this.devices);
+            AgregarDeviceDB(nuevoDevice, this.devices);
             console.log("Crear tarjeta de dispositivo capturado correctamente");
             modal_instance.close();
         }
@@ -226,22 +226,22 @@ class MainListener implements EventListenerObject {
             }
 
             const deviceId = this.idEditando;
-            const deviceToEdit = this.devices.find(d => d.id === deviceId);
-            if (!deviceToEdit) {
+            const deviceEditar = this.devices.find(d => d.id === deviceId);
+            if (!deviceEditar) {
                 console.log(`No se encontró el dispositivo con ID ${deviceId} para guardar cambios.`);
                 return;
             }
 
-            deviceToEdit.type = parseInt((document.getElementById("modal_tipo_disp_edit") as HTMLSelectElement).value);
-            if (deviceToEdit.type === 0) {
-                deviceToEdit.state = deviceToEdit.state > 0 ? 1 : 0;
+            deviceEditar.type = parseInt((document.getElementById("modal_tipo_disp_edit") as HTMLSelectElement).value);
+            if (deviceEditar.type === 0) {
+                deviceEditar.state = deviceEditar.state > 0 ? 1 : 0;
             }
 
             // Actualizar los datos del dispositivo con los valores de los inputs
-            deviceToEdit.name = (document.getElementById("modal_nombre_disp_edit") as HTMLInputElement).value;
-            deviceToEdit.description = (document.getElementById("modal_ubicacion_disp_edit") as HTMLInputElement).value;
+            deviceEditar.name = (document.getElementById("modal_nombre_disp_edit") as HTMLInputElement).value;
+            deviceEditar.description = (document.getElementById("modal_ubicacion_disp_edit") as HTMLInputElement).value;
 
-            EditarDeviceDB(this.devices, deviceToEdit);
+            EditarDeviceDB(this.devices, deviceEditar);
 
             // Cerrar el modal después de guardar los cambios
             M.Modal.getInstance(document.getElementById("modal_editar_dispositivo")).close();
