@@ -160,16 +160,14 @@ En esta sección podés ver los detalles específicos de funcionamiento del cód
 
 Para agregar un dispositivo desde el cliente web, se deben seguir los siguientes pasos:
 1. Hacer click en el botón de Agregar, eso abrirá el modal
-2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo
-    2.1 Type 0 para dispositivos On/Off y 1 para dispositivos regulables
+2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo (Type 0 para dispositivos On/Off y 1 para dispositivos regulables)
 3. Pulsar Guardar para aceptar el nuevo dispositivo, o Cancelar para descartar los cambios
 
 ### Editar un dispositivo
 
 Para agregar un dispositivo desde el cliente web, se deben seguir los siguientes pasos:
 1. Hacer click en el botón de Editar, del dispositivo a editar. Eso abrirá el modal
-2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo
-    2.1 Type 0 para dispositivos On/Off y 1 para dispositivos regulables
+2. Llenar los textboxes con el Nombre, Descripción y Type del dispositivo (Type 0 para dispositivos On/Off y 1 para dispositivos regulables)
 3. Pulsar Guardar para aceptar los cambios, o Cancelar para descartar los cambios
 
 ### Frontend
@@ -179,7 +177,7 @@ El cliente web es una Single Page Application escrita en TypeScript con estilos 
 device.ts: la clase Device (id, name, description, state, type).
 main.ts: la lógica de la página.
 
-Puntos principales de main.ts:
+#### Puntos principales de main.ts:
 
 MainListener implementa EventListenerObject y concentra todos los eventos de la página en su método handleEvent. Mantiene la lista de dispositivos en memoria (devices) y el id del dispositivo que se está editando (idEditando).
 Delegación de eventos: las tarjetas se crean dinámicamente, así que en lugar de un listener por botón hay uno solo en el contenedor dev_collection, para los eventos click y change. Cada botón y cada switch llevan un atributo data-id con el id del dispositivo.
@@ -197,123 +195,58 @@ index.js define los endpoints y sirve los archivos del cliente web.
 
 Todas las consultas usan parámetros (?), así que los datos que envía el cliente nunca se concatenan al SQL. Eso evita la inyección SQL.
 
-<details><summary><b>Ver los endpoints disponibles</b></summary><br>
+#### Comunicación entre frontend y backend
 
-Método	Ruta	            Acción
-GET	    /devices/	        Lista todos los dispositivos
-POST	/devices/	        Crea un dispositivo
-POST	/devices/:id/state	Cambia el estado de un dispositivo
-PUT	    /devices/:id/editar Edita nombre, ubicación y tipo
-DELETE	/devices/:id/borrar	Borra un dispositivo
+El cliente web y el servicio en NodeJS se comunican mediante **pedidos HTTP con datos en formato JSON**. El frontend nunca accede directamente a la base de datos: cada operación pasa por el backend, que valida el pedido, consulta MySQL y responde con el resultado.
 
-Todos los cuerpos de los pedidos van en JSON, con el encabezado Content-Type: application/json. Si hay un error en la base de datos, el servidor responde 500.
 
-1) Listar dispositivos
 
-GET /devices/
 
-Respuesta 200:
+#### Cómo se envía un pedido
+ 
+Cada operación del frontend tiene su propia función en `main.ts`, y todas usan `XMLHttpRequest` de la misma forma:
+ 
+1. Se crea el pedido con el método HTTP y la URL del recurso, por ejemplo `PUT /devices/7/editar`.
+2. Si el pedido lleva datos, se agrega el encabezado `Content-Type: application/json` y se envía el objeto convertido con `JSON.stringify`.
+3. Cuando llega la respuesta (`readyState == 4`), se revisa el código de estado: con `200` se actualiza la página, y con cualquier otro código se muestra un aviso de error.
 
-json
-[
-    {
-        "id": 1,
-        "name": "Lampara 1",
-        "description": "Luz living",
-        "state": 1,
-        "type": 0
-    }
-]
-2) Crear un dispositivo
+| Función (frontend) | Pedido | Acción en la base de datos |
+|---|---|---|
+| `BuscarDevices` | `GET /devices/` | `SELECT * FROM Devices` |
+| `AgregarDeviceDB` | `POST /devices/` | `INSERT INTO Devices ...` |
+| `CambiarEstadoDevice` | `POST /devices/:id/state` | `UPDATE Devices SET state = ...` |
+| `EditarDeviceDB` | `PUT /devices/:id/editar` | `UPDATE Devices SET name, description, state, type ...` |
+| `EliminarDeviceDB` | `DELETE /devices/:id/borrar` | `DELETE FROM Devices WHERE id = ...` |
 
-POST /devices/
+En las rutas, `:id` es el identificador del dispositivo. El backend lo lee de la URL (`req.params.id`), y los demás datos del cuerpo del pedido (`req.body`).
 
-Cuerpo del pedido:
+#### Cómo responde el backend
+ 
+Para cada ruta, el backend arma la consulta SQL con **parámetros** (`?`) en lugar de concatenar los datos recibidos. La librería `mysql` escapa esos valores antes de enviarlos a la base, lo que evita la inyección SQL.
+ 
+Según el resultado, responde con uno de estos códigos:
+ 
+| Código | Significado |
+|---|---|
+| `200` | La operación se realizó correctamente. |
+| `400` | Los datos enviados no son válidos. Por ejemplo, un estado fuera del rango 0–100. |
+| `404` | No existe un dispositivo con ese `id`. |
+| `500` | Ocurrió un error al consultar la base de datos. |
 
-json
-{
-    "name": "Lampara patio",
-    "description": "Patio trasero",
-    "state": false,
-    "type": 0
-}
+#### La página se actualiza recién con la confirmación del servidor
+ 
+El frontend no modifica la lista de dispositivos ni las tarjetas **hasta que el servidor responde `200`**. Así, lo que se ve en pantalla siempre coincide con lo que hay en la base de datos: si el pedido falla, la página queda como estaba y se muestra el error.
+ 
+Esto es especialmente importante al **agregar** un dispositivo. El `id` lo asigna MySQL (la columna es `AUTO_INCREMENT`), así que el frontend no lo conoce hasta que el backend lo devuelve en la respuesta. Recién con ese `id` se crea la tarjeta y se guarda el dispositivo en la lista.
 
-Respuesta 200, con el id asignado por MySQL:
+#### Ejemplo: cambiar el estado de un dispositivo
+ 
+1. El usuario mueve el switch o el slider de una tarjeta. El navegador dispara el evento `change`.
+2. `MainListener.handleEvent` lee el `data-id` del control y su valor: `0` o `1` para un switch, o la posición del slider para un dispositivo graduable.
+3. `CambiarEstadoDevice` envía `POST /devices/7/state` con el cuerpo `{"state": 1}`.
+4. El backend verifica que el estado sea un entero entre 0 y 100 y ejecuta `UPDATE Devices SET state = ? WHERE id = ?`.
+5. El backend responde `200`, y el nuevo estado queda guardado: al recargar la página, el control aparece en la misma posición.
 
-json
-{
-    "id": 12,
-    "name": "Lampara patio",
-    "description": "Patio trasero",
-    "state": false,
-    "type": 0
-}
-
-Si type no es 0 ni 1, responde 400.
-
-3) Cambiar el estado
-
-POST /devices/:id/state
-
-Cuerpo del pedido:
-
-json
-{
-    "state": true
-}
-
-Respuesta 200 con un mensaje de confirmación.
-
-4) Editar un dispositivo
-
-PUT /devices/:id/editar
-
-Cuerpo del pedido:
-
-json
-{
-    "name": "Lampara patio",
-    "description": "Patio delantero",
-    "type": 1
-}
-
-Respuesta 200:
-
-json
-{
-    "id": 12,
-    "name": "Lampara patio",
-    "description": "Patio delantero",
-    "type": 1
-}
-
-Responde 404 si no existe un dispositivo con ese id, y 400 si type no es 0 ni 1.
-
-5) Borrar un dispositivo
-
-DELETE /devices/:id/borrar
-
-Sin cuerpo. Respuesta 200 con un mensaje de confirmación.
-
-1) Devolver el estado de los dispositivos.
-
-```json
-{
-    "method": "get",
-    "request_headers": "application/json",
-    "request_body": "",
-    "response_code": 200,
-    "request_body": {
-        "devices": [
-            {
-                "id": 1,
-                "status": true,
-                "description": "Kitchen light"
-            }
-        ]
-    },
-}
-``` 
 
 </details>
 
